@@ -1,0 +1,71 @@
+// Agentic pipeline (simulated) — compatible with current agenc features
+// This example models three agents as pure functions and a supervisor loop:
+//  - planner: generates tasks up to a goal backlog
+//  - worker: consumes one task at a time (simulated execution)
+//  - monitor: inspects system and prints status codes
+// The program is deterministic and uses only numbers, booleans, functions, and control flow
+
+// planner(goal, backlog) -> 1 if it created a task, 0 otherwise
+fun planner(goal, backlog) {
+  if (backlog < goal) return 1;
+  return 0;
+}
+
+// worker(task_id, backlog) -> new backlog after processing one task
+fun worker(task_id, backlog) {
+  // Simulated work: "process" the task by decrementing backlog
+  if (backlog > 0) {
+    // return decremented backlog
+    return backlog - 1;
+  }
+  return backlog; // nothing to do
+}
+
+// monitor(step, next_task, backlog) -> status code to print
+// status encoding (numeric): 1000 + step = heartbeat
+// 2000 + next_task = new-task log
+// 3000 + backlog = backlog snapshot
+fun monitor(step, next_task, backlog) {
+  // Emit a heartbeat
+  print(1000 + step);
+  // Emit next task id (if recently created, caller also prints task id)
+  print(2000 + next_task);
+  // Emit backlog snapshot
+  print(3000 + backlog);
+  return 0;
+}
+
+// Supervisor loop: coordinates planner -> worker -> monitor
+var backlog = 0;
+var next_task = 1;
+let goal = 3;      // desired backlog to keep the pipeline busy
+var step = 0;
+let max_steps = 20;
+
+while (step < max_steps) {
+  // Attempt to plan a new task
+  let created = planner(goal, backlog);
+  if (created == 1) {
+    // New task generated
+    backlog = backlog + 1;
+    // Log the new task id (simple numeric log)
+    print(next_task);
+    next_task = next_task + 1;
+  }
+
+  // Run one worker (simulate processing a single task)
+  if (backlog > 0) {
+    backlog = worker(next_task - 1, backlog);
+    // Log that a worker ran (processed task ids are encoded by adding 4000)
+    print(4000 + (next_task - 1));
+  }
+
+  // Monitor the system at every step
+  monitor(step, next_task, backlog);
+
+  // Advance time
+  step = step + 1;
+}
+
+// End of program
+print(9000 + step); // final heartbeat
